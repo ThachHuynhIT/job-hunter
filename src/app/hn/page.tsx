@@ -15,5 +15,5 @@ export default function HanoiPage() {
 }
 
 async function JobsFromDisk() {
-  return <Dashboard initial={await loadDashboardDb()} region="hn" />;
+  return <Dashboard initial={await loadDashboardDb()} view="hn" />;
 }

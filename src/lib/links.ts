@@ -18,7 +18,6 @@ export function searchLinks(job: Pick<Job, "title" | "company">) {
 /** Saved searches for boards we don't crawl (LinkedIn, TopCV, TopDev, VietnamWorks). */
 export const BOARD_SEARCHES = [
   { label: "LinkedIn · React HCM (24h)", href: "https://www.linkedin.com/jobs/search/?keywords=React%20Frontend&location=Ho%20Chi%20Minh%20City&f_TPR=r86400" },
-  { label: "LinkedIn · Frontend Remote VN", href: "https://www.linkedin.com/jobs/search/?keywords=Frontend%20Engineer&location=Vietnam&f_WT=2" },
   { label: "TopDev · ReactJS", href: "https://topdev.vn/viec-lam-it/reactjs-kt23" },
   { label: "TopCV · ReactJS", href: "https://www.topcv.vn/tim-viec-lam-reactjs" },
   { label: "VietnamWorks · Frontend", href: "https://www.vietnamworks.com/viec-lam?q=frontend%20react" },
@@ -35,6 +34,16 @@ export const BOARD_SEARCHES_HN = [
   { label: "TopDev · ReactJS", href: "https://topdev.vn/viec-lam-it/reactjs-kt23" },
   { label: "TopCV · ReactJS", href: "https://www.topcv.vn/tim-viec-lam-reactjs" },
 ];
+
+/** Remote boards (for /remote). The app already reads Himalayas, Remotive, Remote OK and Jobicy. */
+export const BOARD_SEARCHES_REMOTE = [
+  { label: "LinkedIn · Frontend Remote VN", href: "https://www.linkedin.com/jobs/search/?keywords=Frontend%20Engineer&location=Vietnam&f_WT=2" },
+  { label: "LinkedIn · React Remote (24h)", href: "https://www.linkedin.com/jobs/search/?keywords=React&location=Vietnam&f_WT=2&f_TPR=r86400" },
+  { label: "ITviec · React Remote", href: "https://itviec.com/it-jobs/reactjs?work_type=remote" },
+  { label: "We Work Remotely · Frontend", href: "https://weworkremotely.com/remote-jobs/search?term=frontend" },
+];
+
+export const BOARD_SEARCHES_BY_VIEW = { hcm: BOARD_SEARCHES, remote: BOARD_SEARCHES_REMOTE, hn: BOARD_SEARCHES_HN } as const;
 
 /** Prompt to paste into Claude Code to tailor CV + write an application e-mail for this job. */
 export function tailorPrompt(job: Job): string {

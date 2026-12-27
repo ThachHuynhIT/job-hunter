@@ -2,12 +2,12 @@
 
 import Link from "next/link";
 import { useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { BOARD_SEARCHES, BOARD_SEARCHES_HN } from "@/lib/links.ts";
+import { BOARD_SEARCHES_BY_VIEW } from "@/lib/links.ts";
 import { applyPatch, createManualJob, validatePatch, type JobPatch, type ManualJobInput } from "@/lib/job-ops.ts";
 import { addLocalJob, applyLocal, deleteLocalJob, exportLocal, importLocal, localChangeCount, saveJob } from "@/lib/local-store.ts";
 import { STATIC_SITE } from "@/lib/mode.ts";
-import { inRegion, type Region } from "@/lib/profile.ts";
 import { sameCompany } from "@/lib/text.ts";
+import { VIEWS, VIEW_ORDER, forView, inView, type View } from "@/lib/views.ts";
 import { SOURCE_LABEL, STATUS_LABEL, type Db, type Job, type JobSource, type JobStatus, type RefreshReport } from "@/lib/types.ts";
 import JobDrawer from "./JobDrawer";
 import JobRow from "./JobRow";
@@ -20,14 +20,11 @@ type Sort = "score" | "newest";
 const APPLIED_LIKE: JobStatus[] = ["applied", "assessment", "interview", "offer", "rejected"];
 const FREELANCE_FLAG = "Freelance / hợp đồng / part-time";
 
-/**
- * region "hcm" (/) shows every job scored for TP.HCM. region "hn" (/hn) shows only jobs located in
- * Hanoi, scored for Hanoi (`matchHn`). Company-history warnings always use all applications.
- */
+/** One page per area (TP.HCM, Remote, Hà Nội): see lib/views.ts. Company-history warnings always use all applications. */
 const noSubscribe = () => () => {};
 const SAVE_FAILED = "Không lưu được vào trình duyệt (bộ nhớ đầy hoặc đang ở chế độ ẩn danh)";
 
-export default function Dashboard({ initial, region = "hcm" }: { initial: Db; region?: Region }) {
+export default function Dashboard({ initial, view = "hcm" }: { initial: Db; view?: View }) {
   // Static site: the prerendered HTML holds the public snapshot. Once running in the browser,
   // remount with this device's saved edits layered on top (localStorage is not readable during prerender).
   const onClient = useSyncExternalStore(
@@ -36,10 +33,10 @@ export default function Dashboard({ initial, region = "hcm" }: { initial: Db; re
     () => false,
   );
   const local = useMemo(() => (STATIC_SITE && onClient ? applyLocal(initial) : null), [onClient, initial]);
-  return <DashboardView key={local ? "local" : "snapshot"} initial={local ?? initial} region={region} initialChanges={local ? localChangeCount() : 0} />;
+  return <DashboardView key={local ? "local" : "snapshot"} initial={local ?? initial} view={view} initialChanges={local ? localChangeCount() : 0} />;
 }
 
-function DashboardView({ initial, region, initialChanges }: { initial: Db; region: Region; initialChanges: number }) {
+function DashboardView({ initial, view, initialChanges }: { initial: Db; view: View; initialChanges: number }) {
   const [db, setDb] = useState<Db>(initial);
   const [changes, setChanges] = useState(initialChanges);
   const restoreInput = useRef<HTMLInputElement>(null);
@@ -47,7 +44,6 @@ function DashboardView({ initial, region, initialChanges }: { initial: Db; regio
   const [query, setQuery] = useState("");
   const [minScore, setMinScore] = useState(50);
   const [source, setSource] = useState<JobSource | "all">("all");
-  const [mode, setMode] = useState<"all" | "remote" | "office">("all");
   const [hideAppliedCompanies, setHideAppliedCompanies] = useState(false);
   const [hideFreelance, setHideFreelance] = useState(true);
   const [sort, setSort] = useState<Sort>("score");
@@ -59,7 +55,12 @@ function DashboardView({ initial, region, initialChanges }: { initial: Db; regio
   const [now] = useState(() => Date.now());
 
   const allJobs = db.jobs;
-  const jobs = useMemo(() => (region === "hcm" ? allJobs : allJobs.filter((j) => inRegion(j, region)).map((j) => (j.matchHn ? { ...j, match: j.matchHn } : j))), [allJobs, region]);
+  const jobs = useMemo(() => allJobs.filter((j) => inView(j, view)).map((j) => forView(j, view)), [allJobs, view]);
+  /** "Worth applying" count per page, for the area switcher. */
+  const todoByView = useMemo(() => {
+    const todo = allJobs.filter((j) => j.status === "new" || j.status === "saved");
+    return Object.fromEntries(VIEW_ORDER.map((v) => [v, todo.filter((j) => inView(j, v)).length])) as Record<View, number>;
+  }, [allJobs]);
   const appliedJobs = useMemo(() => jobs.filter((j) => APPLIED_LIKE.includes(j.status)), [jobs]);
   const appliedAnywhere = useMemo(() => allJobs.filter((j) => APPLIED_LIKE.includes(j.status)), [allJobs]);
 
@@ -103,8 +104,6 @@ function DashboardView({ initial, region, initialChanges }: { initial: Db; regio
       if (tab === "todo" && !(j.status === "new" || j.status === "saved")) return false;
       if (source !== "all" && j.source !== source) return false;
       if (tab !== "pipeline" && j.match.score < minScore && j.source !== "gmail") return false;
-      if (mode === "remote" && j.workMode !== "remote") return false;
-      if (mode === "office" && j.workMode === "remote") return false;
       if (hideAppliedCompanies && companyHistory.has(j.id)) return false;
       if (hideFreelance && tab !== "pipeline" && j.match.flags.includes(FREELANCE_FLAG) && !APPLIED_LIKE.includes(j.status)) return false;
       if (q) {
@@ -119,7 +118,7 @@ function DashboardView({ initial, region, initialChanges }: { initial: Db; regio
       return b.match.score - a.match.score;
     });
     return list;
-  }, [jobs, tab, query, minScore, source, mode, hideAppliedCompanies, hideFreelance, companyHistory, sort]);
+  }, [jobs, tab, query, minScore, source, hideAppliedCompanies, hideFreelance, companyHistory, sort]);
 
   const openJob = jobs.find((j) => j.id === openId) ?? null;
 
@@ -235,21 +234,29 @@ function DashboardView({ initial, region, initialChanges }: { initial: Db; regio
     <div className="mx-auto max-w-[1280px] px-4 pb-24 sm:px-6">
       {/* Header */}
       <header className="flex flex-wrap items-end justify-between gap-4 border-b border-line py-6">
-        <div>
-          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">Frontend · React / TypeScript · {region === "hn" ? "chỉ việc ở Hà Nội" : "TP.HCM + Remote"}</p>
+        <div className="w-full sm:w-auto">
+          <p className="font-mono text-[11px] uppercase tracking-[0.2em] text-muted">Frontend · React / TypeScript · {VIEWS[view].tagline}</p>
           <h1 className="mt-1 text-3xl font-bold tracking-tight">
             Job Hunter<span className="text-signal">.</span>
-            {region === "hn" && <span className="ml-2 align-middle text-base font-semibold text-signal">Hà Nội</span>}
           </h1>
           <p className="mt-1 text-sm text-muted">
             Lấy việc lần cuối: {db.meta.lastRefresh ? `${fmtDateTime(db.meta.lastRefresh)} (${timeAgo(db.meta.lastRefresh)})` : "chưa"}
             {STATIC_SITE ? ` · lưu trên trình duyệt này: ${changes} việc đã sửa` : ` · Gmail: ${db.meta.lastGmailSync ? fmtDateTime(db.meta.lastGmailSync) : "chưa"}`}
           </p>
+          <nav aria-label="Khu vực" className="mt-4 grid grid-cols-3 gap-1 rounded-xl border border-line bg-card p-1 sm:inline-grid">
+            {VIEW_ORDER.map((v) => (
+              <Link
+                key={v}
+                href={VIEWS[v].href}
+                aria-current={v === view ? "page" : undefined}
+                className={cx("rounded-lg px-3 py-2 text-center text-sm font-semibold transition sm:px-5", v === view ? "bg-ink text-paper" : "text-muted hover:bg-paper hover:text-ink")}
+              >
+                {VIEWS[v].label} <span className={cx("font-mono text-xs", v === view ? "text-[#d8d3c7]" : "text-muted")}>{todoByView[v]}</span>
+              </Link>
+            ))}
+          </nav>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Link href={region === "hn" ? "/" : "/hn"} className="rounded-lg border border-line px-3 py-1.5 text-sm font-medium hover:border-ink">
-            {region === "hn" ? "← Bản TP.HCM" : "Bản Hà Nội →"}
-          </Link>
           <Link href="/resources" className="rounded-lg px-3 py-1.5 text-sm font-medium hover:bg-[#ece8de]">
             Tài nguyên &amp; skill
           </Link>
@@ -350,7 +357,11 @@ function DashboardView({ initial, region, initialChanges }: { initial: Db; regio
               ["all", "Tất cả", jobs.length],
             ] as [Tab, string, number][]
           ).map(([t, label, n]) => (
-            <button key={t} onClick={() => setTab(t)} className={cx("relative shrink-0 px-2 py-2 text-[13px] font-semibold transition sm:px-3 sm:text-sm", tab === t ? "text-ink" : "text-muted hover:text-ink")}>
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              className={cx("relative shrink-0 px-2 py-2 text-[13px] font-semibold transition sm:px-3 sm:text-sm", tab === t ? "text-ink" : "text-muted hover:text-ink")}
+            >
               {label} <span className="font-mono text-xs text-muted">{n}</span>
               {tab === t && <span className="absolute inset-x-2 -bottom-px h-0.5 rounded bg-signal" />}
             </button>
@@ -383,11 +394,6 @@ function DashboardView({ initial, region, initialChanges }: { initial: Db; regio
                     {SOURCE_LABEL[s]} ({n})
                   </option>
                 ))}
-              </select>
-              <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)} className="rounded-lg border border-line bg-card px-2 py-1.5 text-sm">
-                <option value="all">Remote + văn phòng</option>
-                <option value="remote">Chỉ remote</option>
-                <option value="office">Văn phòng / hybrid</option>
               </select>
               <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} className="rounded-lg border border-line bg-card px-2 py-1.5 text-sm">
                 <option value="score">Sắp theo độ phù hợp</option>
@@ -432,7 +438,7 @@ function DashboardView({ initial, region, initialChanges }: { initial: Db; regio
         <h2 className="text-sm font-semibold">Tìm thêm trên các trang không tự quét được</h2>
         <p className="mt-1 text-xs text-muted">LinkedIn, TopCV, TopDev chặn bot hoặc cần đăng nhập — mở bằng trình duyệt của bạn, thấy việc hay thì bấm “+ Thêm việc” để đưa vào đây.</p>
         <div className="mt-3 flex flex-wrap gap-2">
-          {(region === "hn" ? BOARD_SEARCHES_HN : BOARD_SEARCHES).map((b) => (
+          {BOARD_SEARCHES_BY_VIEW[view].map((b) => (
             <a key={b.href} href={b.href} target="_blank" rel="noreferrer" className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink sm:py-1">
               {b.label} ↗
             </a>
@@ -474,7 +480,8 @@ function DashboardView({ initial, region, initialChanges }: { initial: Db; regio
 
       {adding && (
         <AddJobDialog
-          defaultLocation={region === "hn" ? "Hà Nội" : "Ho Chi Minh"}
+          defaultLocation={VIEWS[view].defaultLocation}
+          defaultWorkMode={VIEWS[view].defaultWorkMode}
           onClose={() => setAdding(false)}
           submit={addJob}
           onAdded={(job, dup) => {
@@ -507,16 +514,18 @@ function Stat({ label, value, hint, accent }: { label: string; value: number | s
 
 function AddJobDialog({
   defaultLocation,
+  defaultWorkMode,
   submit: save,
   onClose,
   onAdded,
 }: {
   defaultLocation: string;
+  defaultWorkMode: string;
   submit: (form: ManualJobInput) => Promise<{ job: Job; duplicate: boolean } | { error: string }>;
   onClose: () => void;
   onAdded: (job: Job, duplicate: boolean) => void;
 }) {
-  const [form, setForm] = useState({ title: "", company: "", url: "", location: defaultLocation, workMode: "unknown", description: "" });
+  const [form, setForm] = useState({ title: "", company: "", url: "", location: defaultLocation, workMode: defaultWorkMode, description: "" });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value });

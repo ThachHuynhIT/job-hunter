@@ -61,9 +61,15 @@ The score adds up four parts and then subtracts penalties:
 
 The score is a filtering aid. It does not predict a hiring outcome.
 
-### Hanoi view (`/hn`)
+### Three pages: TP.HCM, Remote, Hà Nội (`src/lib/views.ts`)
 
-Every job is scored twice, by `applyScores` in `scoring.ts`. `match` uses HCMC as the home city and `matchHn` uses Hanoi; the cities are defined in `REGIONS` in `profile.ts`. `/` shows every job with `match`. `/hn` shows only jobs whose location mentions Hanoi (postings listing several cities appear in both views) and swaps in `matchHn`. The "already applied to this company" warning on `/hn` still checks every application. A fetched posting is kept if its better score of the two is ≥ 35. After changing location rules, run `npm run rescore`.
+| Page | Shows | Score |
+|---|---|---|
+| `/` TP.HCM | On-site and hybrid jobs, plus every non-remote job without a Hanoi-only location (empty location, other cities), so applications known only from Gmail are never hidden. | `match` (HCMC is home) |
+| `/remote` | Remote jobs: `workMode` is remote, or the location only says Remote / Worldwide. | `match` |
+| `/hn` Hà Nội | On-site and hybrid jobs whose location mentions Hanoi. | `matchHn` (Hanoi is home) |
+
+A posting listed for both HCMC and Hanoi appears on both city pages. Every job is scored twice by `applyScores` in `scoring.ts`, and the cities are defined in `REGIONS` in `profile.ts`. A fetched posting is kept if the better of its two scores is ≥ 35. The "already applied to this company" warning always checks every application, whichever page you are on. After changing location rules, run `npm run rescore`.
 
 ### Sources and their terms
 
