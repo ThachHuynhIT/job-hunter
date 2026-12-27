@@ -15,24 +15,25 @@ export function searchLinks(job: Pick<Job, "title" | "company">) {
   ];
 }
 
-/** Saved searches for boards we don't crawl (LinkedIn, TopCV, TopDev, VietnamWorks). */
+/** Saved searches for boards the app does not crawl itself (LinkedIn, TopCV, Saramin — formerly TopDev, VietnamWorks). */
 export const BOARD_SEARCHES = [
   { label: "LinkedIn · React HCM (24h)", href: "https://www.linkedin.com/jobs/search/?keywords=React%20Frontend&location=Ho%20Chi%20Minh%20City&f_TPR=r86400" },
-  { label: "TopDev · ReactJS", href: "https://topdev.vn/viec-lam-it/reactjs-kt23" },
+  { label: "Saramin (TopDev cũ) · React", href: "https://saramin.vn/tim-kiem?keyword=react" },
   { label: "TopCV · ReactJS", href: "https://www.topcv.vn/tim-viec-lam-reactjs" },
   { label: "VietnamWorks · Frontend", href: "https://www.vietnamworks.com/viec-lam?q=frontend%20react" },
   { label: "CareerViet · ReactJS", href: "https://careerviet.vn/viec-lam/reactjs-k-vi.html" },
   { label: "ITviec · React HCM", href: "https://itviec.com/it-jobs/reactjs/ho-chi-minh-hcm" },
 ];
 
-/** Same boards, Hanoi searches (for /hn). TopDev / TopCV: pick "Hà Nội" in the site's filter. */
+/** Same boards, Hanoi searches (for /hn). */
 export const BOARD_SEARCHES_HN = [
   { label: "LinkedIn · React Hà Nội (24h)", href: "https://www.linkedin.com/jobs/search/?keywords=React%20Frontend&location=Hanoi&f_TPR=r86400" },
   { label: "LinkedIn · Frontend Hà Nội", href: "https://www.linkedin.com/jobs/search/?keywords=Frontend%20Engineer&location=Hanoi" },
   { label: "ITviec · React Hà Nội", href: "https://itviec.com/it-jobs/reactjs/ha-noi" },
   { label: "ITviec · Frontend Hà Nội", href: "https://itviec.com/it-jobs/frontend-developer/ha-noi" },
-  { label: "TopDev · ReactJS", href: "https://topdev.vn/viec-lam-it/reactjs-kt23" },
-  { label: "TopCV · ReactJS", href: "https://www.topcv.vn/tim-viec-lam-reactjs" },
+  { label: "TopCV · Frontend Hà Nội", href: "https://www.topcv.vn/tim-viec-lam-frontend-developer-tai-ha-noi-kl1" },
+  { label: "VietnamWorks · Frontend Hà Nội", href: "https://www.vietnamworks.com/viec-lam?q=frontend&l=24" },
+  { label: "Saramin (TopDev cũ) · React", href: "https://saramin.vn/tim-kiem?keyword=react" },
 ];
 
 /** Remote boards (for /remote). The app already reads Himalayas, Remotive, Remote OK and Jobicy. */

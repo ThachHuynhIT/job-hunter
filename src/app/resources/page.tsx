@@ -84,7 +84,7 @@ const GROUPS: { title: string; intro: string; items: { name: string; url: string
       { name: "Remote OK", url: "https://remoteok.com/api", what: "100 việc remote mới nhất theo tag.", verdict: "Đang dùng." },
       { name: "Jobicy", url: "https://jobicy.com", what: "API việc remote, lọc theo tag.", verdict: "Đang dùng." },
       {
-        name: "LinkedIn · TopCV · TopDev · VietnamWorks",
+        name: "LinkedIn · TopCV · Saramin (TopDev cũ) · VietnamWorks",
         url: "https://www.linkedin.com/jobs/",
         what: "Không quét tự động (cần đăng nhập / chặn bot / không có API công khai).",
         verdict: "Dùng job alert qua email + nút “+ Thêm việc”.",

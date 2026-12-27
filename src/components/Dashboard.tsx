@@ -436,7 +436,7 @@ function DashboardView({ initial, view, initialChanges }: { initial: Db; view: V
       {/* Boards we don't crawl */}
       <section className="mt-10 rounded-xl border border-line bg-card p-4">
         <h2 className="text-sm font-semibold">Tìm thêm trên các trang không tự quét được</h2>
-        <p className="mt-1 text-xs text-muted">LinkedIn, TopCV, TopDev chặn bot hoặc cần đăng nhập — mở bằng trình duyệt của bạn, thấy việc hay thì bấm “+ Thêm việc” để đưa vào đây.</p>
+        <p className="mt-1 text-xs text-muted">Nút “Tìm việc mới” không tự quét LinkedIn, TopCV, VietnamWorks, Saramin (TopDev cũ). Các việc nguồn “Tổng hợp web” là do Claude tìm trên các trang này. Thấy việc hay thì bấm “+ Thêm việc”.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {BOARD_SEARCHES_BY_VIEW[view].map((b) => (
             <a key={b.href} href={b.href} target="_blank" rel="noreferrer" className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink sm:py-1">

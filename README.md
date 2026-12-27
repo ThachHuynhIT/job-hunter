@@ -22,6 +22,7 @@ npm run build && npx next start -p 3123   # or: npm run dev
 | `npm run refresh` | Fetch new postings from every source. Takes 1–3 minutes because ITviec is read slowly on purpose. Run `npm run refresh -- itviec company` to fetch only some sources. |
 | `npm run import:gmail -- data/seed/gmail-YYYY-MM-DD.json` | Merge applications rebuilt from Gmail into the database. |
 | `npm run rescore` | Re-score everything after changing `profile.ts` or `scoring.ts`. It also merges listings that duplicate an application already in the database, and removes untouched postings that exclude candidates in Vietnam. |
+| `npm run import:collected -- data/seed/hn` | Import postings Claude collected in a browser: one JSON file per board, with `{ board, title, company, url, location, salary?, postedAt?, tags?, description }`. |
 | `npm run import:codex -- "<path>/viec-lam-phu-hop-YYYY-MM-DD.html"` | Merge the Codex job report (its embedded `const data=[...]`, parsed without running the page). New postings get the source "DS Codex", existing ones are merged, and the report's analysis (priority, fit, gaps, availability, Gmail evidence) goes into notes. Status only moves forward; expired postings that were never touched become "Bỏ qua". |
 | `npm run export:public` | Write `public-data/jobs.json`, the public snapshot used by the GitHub Pages site (see below). |
 | `npm run build:pages` | Static build of the Pages site into `out/`, for a local check. |
@@ -77,7 +78,13 @@ A posting listed for both HCMC and Hanoi appears on both city pages. Every job i
 - **Himalayas**: `search?country=VN` returns only postings open to candidates in Vietnam. The terms require keeping the link to the original posting.
 - **Remotive, Remote OK, Jobicy**: public APIs. Their terms require crediting the source and linking to the original posting; the UI does both.
 - **Company career sites** (`sources/companies.ts` → `COMPANY_BOARDS`): Axon, OPSWAT, Agoda, Binance, Airwallex, Sky Mavis, Beyondsoft, Thoughtworks, Gradion, Grab, Bosch and Endava. Only postings located in Vietnam are kept. To add a company, find its board slug (for example `boards.greenhouse.io/<slug>`) and add it to the list.
-- **LinkedIn, TopCV, TopDev, VietnamWorks are not crawled**, because they require a login, block bots, or have no public API. The UI links to saved searches on these sites, and the **"+ Thêm việc"** button adds a job by hand.
+- **LinkedIn, TopCV, VietnamWorks, Saramin (TopDev became Saramin in 12/2026), CareerViet and JobsGo are not crawled by the app**, because they require a login, block bots, or rate-limit. Instead, Claude collects them on request in a browser, which is how the Hanoi list was built on 27/12:
+  - LinkedIn: the public guest search, no login.
+  - VietnamWorks: the search API its own page calls (Hanoi is `cityId` 24).
+  - TopCV, Saramin, CareerViet, JobsGo: listing pages plus job pages, fetched slowly because TopCV returns HTTP 429 when requests come too fast.
+  - The postings, including JD text, are written straight to `data/seed/<batch>/<board>.json`. `npm run import:collected -- data/seed/<batch>` then merges the same job across boards, scores it, drops anything under 35 and adds it with the source "Tổng hợp web".
+  - Hanoi company career sites (Rikkeisoft, Base, VNPay, Cốc Cốc, Sotatek, Amela, MISA) were checked. They had no frontend openings, or they post the same roles on the boards above.
+  - The UI also links to saved searches on these sites, and the **"+ Thêm việc"** button adds a job by hand.
 
 ## GitHub Pages (online copy)
 

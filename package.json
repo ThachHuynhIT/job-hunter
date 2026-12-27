@@ -11,6 +11,7 @@
     "import:gmail": "node --no-warnings scripts/import-applications.ts",
     "rescore": "node --no-warnings scripts/rescore.ts",
     "import:codex": "node --no-warnings scripts/import-codex.ts",
+    "import:collected": "node --no-warnings scripts/import-collected.ts",
     "export:public": "node --no-warnings scripts/export-public.ts",
     "build:pages": "node --no-warnings scripts/build-pages.ts",
     "deploy:pages": "node --no-warnings scripts/deploy-pages.ts"

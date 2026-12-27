@@ -31,6 +31,7 @@ export type JobSource =
   | "jobicy"
   | "company" // official career-site APIs (Greenhouse / Lever / Ashby)
   | "external" // imported from another job list (e.g. the Codex HTML report)
+  | "collected" // collected by Claude in a browser from LinkedIn / TopDev / VietnamWorks / TopCV / career sites
   | "gmail" // reconstructed from application e-mails
   | "manual";
 
@@ -42,6 +43,7 @@ export const SOURCE_LABEL: Record<JobSource, string> = {
   jobicy: "Jobicy",
   company: "Trang công ty",
   external: "DS Codex",
+  collected: "Tổng hợp web",
   gmail: "Gmail",
   manual: "Thêm tay",
 };

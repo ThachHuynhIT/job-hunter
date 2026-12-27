@@ -93,7 +93,8 @@ export function scoreJob(job: Scorable, region: Region = "hcm"): MatchResult {
   } else if (/\b(lead|leader|trưởng nhóm)\b/i.test(title)) {
     seniority = Math.min(seniority, 10);
     flags.push("Vị trí Lead");
-  } else if (/\b(intern|internship|fresher|thực tập)\b/i.test(title)) {
+  } else if (/\b(intern|internship|fresher)\b|thực tập/i.test(title)) {
+    // (no \b around Vietnamese: JS \b only knows ASCII, so "_Thực tập" would not match)
     seniority = 5;
     flags.push("Level thấp hơn kinh nghiệm (Intern/Fresher)");
   } else if (/\bjunior\b/i.test(title) && !/middle|mid|senior/i.test(title)) {
