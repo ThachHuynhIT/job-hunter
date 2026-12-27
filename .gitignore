@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# personal data (applications from Gmail, job db)
+/data/
+
+# GitHub Pages build (scripts/build-pages.ts)
+/.pages-build-api/

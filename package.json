@@ -6,7 +6,14 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "refresh": "node --no-warnings scripts/refresh.ts",
+    "import:gmail": "node --no-warnings scripts/import-applications.ts",
+    "rescore": "node --no-warnings scripts/rescore.ts",
+    "import:codex": "node --no-warnings scripts/import-codex.ts",
+    "export:public": "node --no-warnings scripts/export-public.ts",
+    "build:pages": "node --no-warnings scripts/build-pages.ts",
+    "deploy:pages": "node --no-warnings scripts/deploy-pages.ts"
   },
   "dependencies": {
     "next": "16.5.3",
