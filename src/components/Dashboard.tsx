@@ -433,7 +433,7 @@ function DashboardView({ initial, region, initialChanges }: { initial: Db; regio
         <p className="mt-1 text-xs text-muted">LinkedIn, TopCV, TopDev chặn bot hoặc cần đăng nhập — mở bằng trình duyệt của bạn, thấy việc hay thì bấm “+ Thêm việc” để đưa vào đây.</p>
         <div className="mt-3 flex flex-wrap gap-2">
           {(region === "hn" ? BOARD_SEARCHES_HN : BOARD_SEARCHES).map((b) => (
-            <a key={b.href} href={b.href} target="_blank" rel="noreferrer" className="rounded-full border border-line px-3 py-1 text-sm hover:border-ink">
+            <a key={b.href} href={b.href} target="_blank" rel="noreferrer" className="rounded-full border border-line px-3 py-1.5 text-sm hover:border-ink sm:py-1">
               {b.label} ↗
             </a>
           ))}

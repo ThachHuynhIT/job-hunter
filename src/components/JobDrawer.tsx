@@ -207,7 +207,13 @@ export default function JobDrawer({
                 </Chip>
               ))}
             </div>
-            {!description && !descLoading && <p className="mt-2 text-xs text-muted">Chưa có JD nên điểm chỉ dựa trên tiêu đề — tải hoặc dán JD để chấm chính xác hơn.</p>}
+            {!description && !descLoading && (
+              <p className="mt-2 text-xs text-muted">
+                {STATIC_SITE && job.source !== "manual"
+                  ? "Điểm đã chấm từ JD lúc lấy tin. Bản online không lưu JD: bấm “Mở tin gốc” để đọc, hoặc dán JD bên dưới để chấm lại."
+                  : "Chưa có JD nên điểm chỉ dựa trên tiêu đề — tải hoặc dán JD để chấm chính xác hơn."}
+              </p>
+            )}
           </section>
 
           {/* Notes */}

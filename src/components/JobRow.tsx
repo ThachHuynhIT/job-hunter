@@ -20,7 +20,9 @@ export default function JobRow({ job, previous, onOpen, onStar, onStatus }: { jo
             <button
               onClick={onStar}
               title={job.starred ? "Bỏ ghim" : "Ghim lên đầu"}
-              className={cx("rounded-md px-1.5 text-lg leading-none", job.starred ? "text-[#d4a017]" : "text-line hover:text-muted")}
+              aria-label={job.starred ? "Bỏ ghim" : "Ghim lên đầu"}
+              aria-pressed={job.starred}
+              className={cx("grid size-10 place-items-center rounded-md text-xl leading-none sm:size-8 sm:text-lg", job.starred ? "text-[#d4a017]" : "text-line hover:text-muted")}
             >
               ★
             </button>
@@ -29,7 +31,7 @@ export default function JobRow({ job, previous, onOpen, onStar, onStatus }: { jo
               onChange={(e) => onStatus(e.target.value as JobStatus)}
               aria-label="Trạng thái"
               className={cx(
-                "rounded-lg border px-2 py-1 text-xs font-semibold",
+                "rounded-lg border px-2 py-1.5 text-xs font-semibold sm:py-1",
                 applied ? "border-ink bg-ink text-paper" : job.status === "saved" ? "border-mid text-[#8a5d05]" : "border-line bg-card",
               )}
             >
