@@ -6,6 +6,7 @@
 // merged with each other and with the database by company + similar title before scoring.
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
+import { REGIONS } from "../src/lib/profile.ts";
 import { bestScore } from "../src/lib/scoring.ts";
 import { mergeRaw, updateDb } from "../src/lib/store.ts";
 import { htmlToText, sameCompany, titleSimilar } from "../src/lib/text.ts";
@@ -37,6 +38,14 @@ function workMode(m = "", loc = ""): WorkMode {
   return "unknown";
 }
 
+const CITIES = Object.values(REGIONS).map((r) => r.home);
+/** Add the cities of `extra` that `base` does not mention yet. */
+function mergeLocations(base: string, extra: string): string {
+  if (!base.trim()) return extra.trim();
+  const missing = CITIES.some((re) => re.test(extra) && !re.test(base));
+  return missing ? `${base.trim()}, ${extra.trim()}` : base;
+}
+
 const clean = (s = "") => (/<[a-z][\s\S]*>/i.test(s) ? htmlToText(s) : s).replace(/\n{3,}/g, "\n\n").trim().slice(0, 9000);
 
 // 1. Read + merge duplicates across boards (keep the longest JD, collect board names).
@@ -54,7 +63,8 @@ for (const f of files) {
       if (desc.length > dup.description.length) dup.description = desc;
       dup.salary ??= c.salary;
       dup.url ??= c.url;
-      if (!/h[aà]\s*n[oộ]i|hanoi/i.test(dup.location) && c.location) dup.location = c.location;
+      // Keep every city the boards list (one board may say "Hà Nội", another "Hồ Chí Minh").
+      if (c.location) dup.location = mergeLocations(dup.location, c.location);
       continue;
     }
     merged.push({
@@ -100,7 +110,8 @@ const report = await updateDb((db) => {
   const before = new Set(db.jobs.map((j) => j.id));
   const res = mergeRaw(db, raws);
   const added = db.jobs.filter((j) => !before.has(j.id));
-  return { ...res, top: added.sort((a, b) => (b.matchHn?.score ?? 0) - (a.matchHn?.score ?? 0)).slice(0, 15).map((j) => `${j.matchHn?.score ?? j.match.score} | ${j.company} — ${j.title} | ${j.tags.filter((t) => /linkedin|topdev|vietnamworks|topcv|careerviet|jobsgo|career|site/i.test(t)).join(", ")}`) };
+  const best = (j: (typeof added)[number]) => Math.max(j.match.score, j.matchHn?.score ?? 0);
+  return { ...res, top: added.sort((a, b) => best(b) - best(a)).slice(0, 15).map((j) => `HCM ${j.match.score} · HN ${j.matchHn?.score ?? "-"} | ${j.location} | ${j.company} — ${j.title} | ${j.tags.filter((t) => /linkedin|topdev|vietnamworks|topcv|careerviet|jobsgo|career|site/i.test(t)).join(", ")}`) };
 });
 
 console.log(`Đọc ${read} tin từ ${files.length} file → ${merged.length} việc sau khi gộp trùng, bỏ ${lowScore} việc điểm < ${MIN_SCORE}`);
